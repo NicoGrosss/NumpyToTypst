@@ -21,7 +21,33 @@ class numpyToTypst:
         with open(self.outputFile, "w+") as out:
             print(preamble, file=out)
 
-    def save_matrix(self, matrix: np.matrix, name: str):
+    def _nd_array_to_string(self, np_object, name: str):
+        output = "// " + name + "\n"
+        
+        output += "#let " + name + " = $mat(\n"
+        for x in np_object:
+            output += "\t"
+            for y in x.flat:
+                output += "\"" + format(y, self.numberFormat) + "\","
+            output = output[:-1]  # removing trailing comma
+            output += ";\n"
+        output += ")$ \n\n"
+        return output
+
+
+    def _numerical_to_string(self, np_object, name: str):
+        output = "// " + name + "\n"
+        output += "#let " + name + " = $" + format(np_object, self.numberFormat) + "$"
+        output += "\n\n"
+        return output
+
+
+    def _is_numerical(self, np_object):
+        value = np.asarray(np_object)
+        return value.ndim == 0 and np.issubdtype(value.dtype, np.number)
+
+
+    def export_to_typst(self, np_object, name: str):
         # adds matrix to the output file
         name = ''.join(ch for ch in name if ch.isalnum() or ch == '_')
         if name == "":
@@ -32,17 +58,21 @@ class numpyToTypst:
                   + name
                   + " already exists, please change name!")
             return False
-        self.elements.append(name)
-        output = "// " + name + "\n"
 
-        output += "#let " + name + " = $mat(\n"
-        for x in matrix:
-            output += "\t"
-            for y in x.flat:
-                output += "\"" + format(y, self.numberFormat) + "\","
-            output = output[:-1]  # removing trailing comma
-            output += ";\n"
-        output += ")$ \n\n"
+        output = ""
+        if isinstance(np_object, np.ndarray):
+            if len(np_object.shape) <= 2:
+                output = self._nd_array_to_string(np_object, name)
+            else:
+                print("Object " + name + " has too high dimensionality and will therefore be skipped!")
+                return False
+        elif self._is_numerical(np_object):
+            output = self._numerical_to_string(np_object, name)
+        else:
+            print("Unsupported datatype for saving to typst. Use either nd array with <= 2 dimensions or numerical datatype!")
+            return False
+        self.elements.append(name)
         with open(self.outputFile, "a") as file:
             print(output, file=file)
         return True
+
