@@ -20,6 +20,11 @@ class numpyToTypst:
         self.elements = []
         with open(self.outputFile, "w+") as out:
             print(preamble, file=out)
+            if isinstance(delimiter, str) and len(delimiter) == 1:
+                print("#set math.mat(delim: \"" + delimiter + "\")", file=out)
+            else:
+                print("Invalid delimiter, using standard value!")
+            print("\n", file=out)
 
     def _nd_array_to_string(self, np_object, name: str):
         output = "// " + name + "\n"
