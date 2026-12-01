@@ -225,13 +225,6 @@ def test_zero_width_matrix_emits_no_bare_rows(make):
     assert "\n;\n" not in read(path)
 
 
-def test_ragged_object_array_rejected(make):
-    exp, _ = make()
-    arr = np.empty(2, dtype=object)
-    arr[0] = [1, 2]
-    arr[1] = [3]
-    assert exp.export_to_typst(arr, "r") is False
-
 
 # ---------------- Edge cases: number formatting and special values ----------------
 

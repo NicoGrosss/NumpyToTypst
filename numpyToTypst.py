@@ -55,6 +55,8 @@ class NumpyToTypst:
 
 
     def _is_numerical(self, np_object):
+        if isinstance(np_object, (bool, np.bool_)):
+            return False
         value = np.asarray(np_object)
         if isinstance(np_object, numbers.Number):
             return True
