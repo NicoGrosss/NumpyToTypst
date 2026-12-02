@@ -18,7 +18,7 @@ output = output.numpyToTypst(outputFile="output.typ", numberFormat="", delimiter
 ### Save objects
 Once the initialization is completed, we can save objects.
 ```python
-output.save_matrix(matrix=np_matrix, name="nameInTypst")
+output.export_to_typst(np_object=some_np_object, name="nameInTypst")
 ```
-- matrix must be a np matrix containing the data
-- name is the name of the matrix. It can only contain alphanumerical characters as well as underscores, all other characters will be disregarded. No duplicate names are allowed.
+- np_object support nd arrays with <= 2 dimensions as well as numerical types
+- name is the name of the np object. It can only contain alphanumerical characters as well as underscores, all other characters will be disregarded. No duplicate names are allowed.
