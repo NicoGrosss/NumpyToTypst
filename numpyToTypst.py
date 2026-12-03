@@ -1,6 +1,7 @@
 import numbers
 import numpy as np
 import unicodedata
+from utils import format_number, FormatOptions, NumberFormat
 
 
 ALLOWED_DELIMITERS = ["(", "[", "{", "|", "||"]
@@ -20,7 +21,7 @@ PREAMBLE = """
 
 class NumpyToTypst:
 
-    def __init__(self, outputFile: str, numberFormat="", delimiter="("):
+    def __init__(self, outputFile: str, numberFormat: FormatOptions = NumberFormat.ENGLISH, delimiter="("):
         # creates the output file with preamble and sets formatting options
         self.outputFile = outputFile
         self.numberFormat = numberFormat
@@ -40,7 +41,7 @@ class NumpyToTypst:
         for x in np_object:
             output += "\t"
             for y in x.flat:
-                output += "\"" + format(y, self.numberFormat) + "\","
+                output += "\"" + format_number(y, self.numberFormat)+ "\","
             output = output[:-1]  # removing trailing comma
             output += ";\n"
         output += ")$ \n\n"
@@ -49,7 +50,7 @@ class NumpyToTypst:
 
     def _numerical_to_string(self, np_object, name: str):
         output = "// " + name + "\n"
-        output += "#let " + name + " = $" + format(np_object, self.numberFormat) + "$"
+        output += "#let " + name + " = $" + format_number(np_object, self.numberFormat) + "$"
         output += "\n\n"
         return output
 
