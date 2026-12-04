@@ -21,7 +21,7 @@ PREAMBLE = """
 
 class NumpyToTypst:
 
-    def __init__(self, outputFile: str, numberFormat: FormatOptions = NumberFormat.ENGLISH, delimiter="("):
+    def __init__(self, outputFile: str, numberFormat: FormatOptions | NumberFormat | str = "", delimiter="("):
         # creates the output file with preamble and sets formatting options
         self.outputFile = outputFile
         self.numberFormat = numberFormat
