@@ -1,7 +1,7 @@
-import numpyToTypst as output
+import numpyToTypst as ntt
 import numpy as np
 
-m1 = np.matrix([[1.2456789, 2], [3, 400]])
-output = output.numpyToTypst("output.typ", numberFormat=".2f")
-output.save_matrix(m1, "matrix1")
-output.save_matrix(m1, "matrix1")
+m1 = np.matrix([[1.2456789, 2536012.15], [0.045231, 400]])
+output = ntt.NumpyToTypst("output.typ", numberFormat=ntt.NumberFormat.ENGLISH)
+output.export_to_typst(m1, "matrix1")
+output.export_to_typst(m1, "matrix2")

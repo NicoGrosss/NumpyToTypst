@@ -1,24 +1,83 @@
-# Numpy to Typst
-This a python library allowing user to turn Numpy objects in Typst format and writing it into a .typst file. This allows for an easy representation of Numpy objects in reports.
+# NumpyToTypst
+
+`NumpyToTypst` turns NumPy arrays and numbers into reusable Typst math variables. Export your matrices from Python, import the generated `.typ` file, and compile a clean PDF report.
+
+## Setup
+
+Create a virtual environment and install the dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows (PowerShell): .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
 ## Usage
-### Import
-```python
-import numpyToTypst as ntt
-```
-### Initialize
-In order to save matrices, we have to initialize a numpyToTypst object, where we specify the output file name and optionally the matrix delimiter and number format.
-```python
-output = output.numpyToTypst(outputFile="output.typ", numberFormat="", delimiter="(")
-```
-- outputFile is a string representing the name of the outputfile. It should end in .typ
-- numberFormat takes python number formats as arguments, e.g. numberFormat =".2f"
-- delimiter takes a string as argument, specifying the type of brackets surrounding the matrix. Look at the typst documentation for all options
 
-### Save objects
-Once the initialization is completed, we can save objects.
+### 1. Export from Python
+
 ```python
-output.export_to_typst(np_object=some_np_object, name="nameInTypst")
+import numpy as np
+import numpyToTypst as ntt
+
+m1 = np.array([[1.2456789, 2536012.15], [0.045231, 400]])
+
+exporter = ntt.NumpyToTypst(
+    outputFile="output.typ",
+    numberFormat=ntt.NumberFormat.ENGLISH,
+    delimiter="(",
+)
+exporter.export_to_typst(m1, "matrix1")
+exporter.export_to_typst(m1, "matrix2")
 ```
-- np_object support nd arrays with <= 2 dimensions as well as numerical types
-- name is the name of the np object. It can only contain alphanumerical characters as well as underscores, all other characters will be disregarded. No duplicate names are allowed.
+
+Run the bundled example directly:
+
+```bash
+python demonstration.py
+```
+
+**Constructor parameters**
+- `outputFile`: destination `.typ` path. Each new `NumpyToTypst` instance overwrites the file.
+- `numberFormat`: accepts a `NumberFormat` preset (`ENGLISH`, `FRENCH`, `MANDARIN`, `ENGLISH_SCIENTIFIC`, `FRENCH_SCIENTIFIC`, `MANDARIN_SCIENTIFIC`), a custom `FormatOptions(...)`, or a Python format string (e.g. `".2f"`). Defaults to `""` (raw formatting).
+- `delimiter`: matrix bracket style (`"("`, `"["`, `"{"`, `"|"`). Defaults to `"("`.
+
+**`export_to_typst(np_object, name)`**
+- `np_object`: accepts 1D/2D NumPy arrays and numeric scalars (`int`, `float`, NumPy number types).
+- `name`: Typst identifier for the exported variable. Non-alphanumeric characters (except `_`) are stripped, and duplicate or reserved names are rejected.
+
+### 2. Import and compile with Typst
+
+Create a Typst file (for example `_index.typ`) that imports the generated variables from `output.typ`:
+
+```typst
+#import "output.typ": matrix1, matrix2
+
+= Matrices
+
+== Matrix 1
+#matrix1
+
+== Matrix 2
+#matrix2
+```
+
+Compile it to PDF with the [Typst CLI](https://github.com/typst/typst):
+
+```bash
+typst compile _index.typ COMPILED_OUTPUT.pdf
+```
+
+Watch for changes during editing:
+
+```bash
+typst watch _index.typ COMPILED_OUTPUT.pdf
+```
+
+## Running Tests
+
+Activate `.venv`, then run the test suite explicitly against `testing.py`:
+
+```bash
+pytest testing.py -v
+```
