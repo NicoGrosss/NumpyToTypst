@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from numpyToTypst import NumpyToTypst  # adjust to your module name
+from numpyToTypst import NumpyToTypst, NumberFormat, FormatOptions  # adjust to your module name
 
 
 @pytest.fixture
@@ -277,3 +277,33 @@ def test_quote_delimiter_not_emitted_raw(make):
 def test_missing_directory_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         NumpyToTypst(str(tmp_path / "missing" / "out.typ"))
+
+
+# ---------------- NumberFormat presets & FormatOptions ----------------
+
+@pytest.mark.parametrize("fmt,val,expected", [
+    (NumberFormat.ENGLISH, 1234567.89, '"1,234,567.89"'),
+    (NumberFormat.FRENCH, 1234567.89, '"1\u00a0234\u00a0567,89"'),
+    (NumberFormat.MANDARIN, 12345678.9, '"1234\u00a05678.90"'),
+    (NumberFormat.ENGLISH, -100, '"-100.00"'),
+    (NumberFormat.ENGLISH, -1000, '"-1,000.00"'),
+    (NumberFormat.ENGLISH_SCIENTIFIC, 5_000_000, '"5.00e+06"'),
+    (NumberFormat.FRENCH_SCIENTIFIC, 0.0005, '"5,00e-04"'),
+    (NumberFormat.ENGLISH_SCIENTIFIC, 0.0, '"0.00"'),
+    (FormatOptions(group_size=3, group_separator=" ", decimal_separator=",", float_precision=0), 1234.6, '"1 235"'),
+    (FormatOptions(group_size=0, float_precision=1), 12345.6, '"12345.6"'),
+])
+def test_number_format_presets_and_options(make, fmt, val, expected):
+    exp, path = make(numberFormat=fmt)
+    assert exp.export_to_typst(np.array([[val]]), "M") is True
+    assert expected in read(path)
+
+
+def test_number_format_preserves_bool_nan_inf(make):
+    exp, path = make(numberFormat=NumberFormat.FRENCH)
+    assert exp.export_to_typst(np.array([[True, False]]), "b") is True
+    assert exp.export_to_typst(np.array([[np.nan, np.inf, -np.inf]]), "s") is True
+    text = read(path)
+    assert '"True","False"' in text
+    assert '"nan","inf","-inf"' in text
+

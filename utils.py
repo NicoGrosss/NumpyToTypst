@@ -1,5 +1,7 @@
+import math
 from dataclasses import dataclass
 from enum import Enum
+import numpy as np
 
 @dataclass
 class FormatOptions:
@@ -20,30 +22,38 @@ class NumberFormat(Enum):
     MANDARIN_SCIENTIFIC = FormatOptions(group_size=4, group_separator="\u00a0", decimal_separator=".", scientific_notation=True)
 
 
-def format_number(value: float, format_option: FormatOptions | NumberFormat) -> str:
-    options = format_option.value if isinstance(format_option, NumberFormat) else format_option
-    if options.scientific_notation and (abs(value) < options.low_ceiling or abs(value) > options.high_ceiling):
-        formatted = f"{value:.6e}"
-        formatted = formatted.replace(".", options.decimal_separator)
+def format_number(value: float, format_option: FormatOptions | NumberFormat | str) -> str:
+    if isinstance(format_option, str):
+        return format(value, format_option)
+    if isinstance(format_option, NumberFormat):
+        options = format_option.value
+    elif isinstance(format_option, FormatOptions):
+        options = format_option
     else:
-        formatted = f"{value:.{options.float_precision}f}"
-        formatted = formatted.replace(".", options.decimal_separator)
-        if options.decimal_separator in formatted:
-            integer_part, decimal_part = formatted.split(options.decimal_separator)
-            integer_part = split_integer_group(integer_part, options.group_size, options.group_separator)
-            formatted = f"{integer_part}.{decimal_part}"
+        raise TypeError("numberFormat must be a NumberFormat, FormatOptions, or format string")
 
-    return formatted
+    if isinstance(value, (bool, np.bool_)):
+        return str(value)
+    if not math.isfinite(value):
+        return str(value)
+
+    if options.scientific_notation and value != 0 and (abs(value) < options.low_ceiling or abs(value) > options.high_ceiling):
+        return f"{value:.{options.float_precision}e}".replace(".", options.decimal_separator)
+
+    formatted = f"{value:.{options.float_precision}f}"
+    if "." in formatted:
+        integer_part, decimal_part = formatted.split(".")
+        integer_part = split_integer_group(integer_part, options.group_size, options.group_separator)
+        return f"{integer_part}{options.decimal_separator}{decimal_part}"
+    return split_integer_group(formatted, options.group_size, options.group_separator)
 
 def split_integer_group(integer: str, group_size: int, group_separator: str) -> str:
-    if len(integer) <= group_size:
+    sign = "-" if integer.startswith("-") else ""
+    digits = integer[1:] if sign else integer
+    if group_size <= 0 or len(digits) <= group_size:
         return integer
 
-    sign = ""
-    if integer.startswith("-"):
-        sign, integer = "-",integer[1:]
-
     groups = [
-        integer[max(0,i-group_size):i] for i in range(len(integer), 0, -group_size)
+        digits[max(0, i - group_size):i] for i in range(len(digits), 0, -group_size)
     ]
     return sign + group_separator.join(reversed(groups))
