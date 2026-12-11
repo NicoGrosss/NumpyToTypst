@@ -1,3 +1,6 @@
+import shutil
+import subprocess
+
 import numpy as np
 import pytest
 
@@ -118,6 +121,31 @@ def test_multiple_objects_written_in_order(make):
     assert exp.export_to_typst(np.float64(3.5), "third") is True
     text = read(path)
     assert text.index("#let first") < text.index("#let second") < text.index("#let third")
+
+
+def test_exported_values_compile_with_typst(make, tmp_path):
+    typst = shutil.which("typst")
+    if typst is None:
+        pytest.skip("Typst CLI is not installed")
+
+    exporter, _ = make()
+    assert exporter.export_to_typst(3.14, "scalar")
+    assert exporter.export_to_typst(np.array([1, 2]), "vector")
+    assert exporter.export_to_typst(np.array([[1, 2], [3, 4]]), "matrix")
+    (tmp_path / "main.typ").write_text(
+        '#import "out.typ": scalar, vector, matrix\n#scalar\n#vector\n#matrix\n',
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        [typst, "compile", "main.typ", "main.pdf"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "main.pdf").is_file()
 
 
 # ---------------- Edge cases: names ----------------

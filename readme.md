@@ -81,3 +81,5 @@ Activate `.venv`, then run the test suite explicitly against `testing.py`:
 ```bash
 pytest testing.py -v
 ```
+
+Install the Typst CLI to include the PDF compilation test. The test suite skips that test if `typst` is absent from `PATH`.
