@@ -1,7 +1,6 @@
-import numbers
 import numpy as np
 import unicodedata
-from utils import format_number, FormatOptions, NumberFormat
+from utils import format_number, FormatOptions, NumberFormat, render_np_object
 
 
 ALLOWED_DELIMITERS = ["(", "[", "{", "|", "||"]
@@ -55,14 +54,6 @@ class NumpyToTypst:
         return output
 
 
-    def _is_numerical(self, np_object):
-        if isinstance(np_object, (bool, np.bool_)):
-            return False
-        value = np.asarray(np_object)
-        if isinstance(np_object, numbers.Number):
-            return True
-        return value.ndim == 0 and np.issubdtype(value.dtype, np.number)
-
     def _is_valid_typst_name(self, name: str):
         if name == "":
             return False
@@ -85,23 +76,10 @@ class NumpyToTypst:
                   + " already exists, please change name!")
             return False
 
-        output = ""
-        
-        if isinstance(np_object, np.ndarray) and np_object.ndim == 0:
-            np_object = np_object.item()
-        if isinstance(np_object, np.ndarray):
-            if np_object.size == 0:
-                print("Object " + name + " is empty and will therefore be skipped!")
-                return False
-            if len(np_object.shape) <= 2:
-                output = self._nd_array_to_string(np_object, name)
-            else:
-                print("Object " + name + " has too high dimensionality and will therefore be skipped!")
-                return False
-        elif self._is_numerical(np_object):
-            output = self._numerical_to_string(np_object, name)
-        else:
-            print("Unsupported datatype for saving to typst. Use either nd array with <= 2 dimensions or numerical datatype!")
+        output = render_np_object(
+            np_object, name, self._nd_array_to_string, self._numerical_to_string, "typst"
+        )
+        if output is None:
             return False
         self.elements.append(name)
         with open(self.outputFile, "a") as file:

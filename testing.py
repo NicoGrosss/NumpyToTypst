@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from numpyToTypst import NumpyToTypst, NumberFormat, FormatOptions  # adjust to your module name
+from numpyToLatex import NumpyToLatex
 
 
 @pytest.fixture
@@ -334,4 +335,187 @@ def test_number_format_preserves_bool_nan_inf(make):
     text = read(path)
     assert '"True","False"' in text
     assert '"nan","inf","-inf"' in text
+
+
+# ---------------- LaTeX exporter ----------------
+
+@pytest.fixture
+def make_latex(tmp_path):
+    def _make(**kwargs):
+        path = tmp_path / "out.tex"
+        exporter = NumpyToLatex(str(path), **kwargs)
+        return exporter, path
+    return _make
+
+
+def test_latex_preamble_and_truncation(tmp_path):
+    path = tmp_path / "out.tex"
+    path.write_text("OLD CONTENT")
+    NumpyToLatex(str(path))
+    text = read(path)
+    assert "OLD CONTENT" not in text
+    assert r"\usepackage{amsmath}" in text
+    assert r"\input{<filename>}" in text
+
+
+@pytest.mark.parametrize("delim,env", [
+    ("(", "pmatrix"),
+    ("[", "bmatrix"),
+    ("{", "Bmatrix"),
+    ("|", "vmatrix"),
+    ("||", "Vmatrix"),
+])
+def test_latex_delimiters(make_latex, delim, env):
+    exp, path = make_latex(delimiter=delim)
+    assert exp.export_to_latex(np.array([[1, 2]]), "A") is True
+    text = read(path)
+    assert f"\\begin{{{env}}}" in text
+    assert f"\\end{{{env}}}" in text
+
+
+@pytest.mark.parametrize("delim", ["((", None, "", 5, '"'])
+def test_latex_invalid_delimiter_falls_back_to_pmatrix(make_latex, delim, capsys):
+    exp, path = make_latex(delimiter=delim)
+    assert "Invalid delimiter" in capsys.readouterr().out
+    assert exp.export_to_latex(np.array([[1]]), "A") is True
+    assert r"\begin{pmatrix}" in read(path)
+
+
+def test_latex_scalar_and_zero_dim(make_latex):
+    exp, path = make_latex()
+    assert exp.export_to_latex(7, "seven") is True
+    assert exp.export_to_latex(np.float64(3.14), "piVal") is True
+    assert exp.export_to_latex(np.array(5), "zeroDim") is True
+    text = read(path)
+    assert r"\newcommand{\seven}{\ensuremath{7}}" in text
+    assert r"\newcommand{\piVal}{\ensuremath{3.14}}" in text
+    assert r"\newcommand{\zeroDim}{\ensuremath{5}}" in text
+
+
+def test_latex_2d_and_1d_arrays(make_latex):
+    exp, path = make_latex()
+    assert exp.export_to_latex(np.array([[1, 2], [3, 4]]), "A") is True
+    assert exp.export_to_latex(np.array([1, 2, 3]), "vec") is True
+    text = read(path)
+    assert "\t1 & 2 \\\\\n\t3 & 4" in text
+    assert "\t1 \\\\\n\t2 \\\\\n\t3" in text
+
+
+@pytest.mark.parametrize("name", ["", "!@#$", "   ", "1st", "matrix1", "begin", "matrix", "newcommand"])
+def test_latex_invalid_names_rejected(make_latex, name):
+    exp, path = make_latex()
+    assert exp.export_to_latex(1, name) is False
+    assert r"\newcommand" not in read(path)
+
+
+def test_latex_name_sanitization_and_duplicates(make_latex):
+    exp, path = make_latex()
+    assert exp.export_to_latex(1, "my-name!") is True
+    assert exp.export_to_latex(2, "my_name") is False
+    assert read(path).count(r"\newcommand{\myname}") == 1
+    with pytest.raises(TypeError):
+        exp.export_to_latex(1, 42)
+
+
+@pytest.mark.parametrize("obj", [[1, 2], "abc", None, True, np.bool_(True), np.array([]), np.zeros((2, 0)), np.zeros((2, 2, 2))])
+def test_latex_unsupported_or_invalid_shapes_rejected(make_latex, obj):
+    exp, path = make_latex()
+    assert exp.export_to_latex(obj, "bad") is False
+    assert r"\newcommand{\bad}" not in read(path)
+    assert exp.export_to_latex(1, "bad") is True
+
+
+@pytest.mark.parametrize("fmt,val,expected", [
+    (NumberFormat.ENGLISH, 1234567.89, "1,234,567.89"),
+    (NumberFormat.FRENCH, 1234567.89, r"1\,234\,567,89"),
+    (NumberFormat.MANDARIN, 12345678.9, r"1234\,5678.90"),
+    (NumberFormat.ENGLISH_SCIENTIFIC, 5_000_000, "5.00e+06"),
+    (FormatOptions(group_size=3, group_separator=" ", decimal_separator=",", float_precision=0), 1234.6, r"1\,235"),
+    (".1%", 0.5, r"50.0\%"),
+])
+def test_latex_number_formats(make_latex, fmt, val, expected):
+    exp, path = make_latex(numberFormat=fmt)
+    assert exp.export_to_latex(np.array([[val]]), "M") is True
+    assert expected in read(path)
+
+
+def test_latex_invalid_number_format_leaves_state_clean(make_latex):
+    exp, _ = make_latex(numberFormat="xyz")
+    with pytest.raises(ValueError):
+        exp.export_to_latex(1, "x")
+    exp.numberFormat = ""
+    assert exp.export_to_latex(1, "x") is True
+
+
+def test_exported_values_compile_with_latex(make_latex, tmp_path):
+    tectonic = shutil.which("tectonic")
+    if tectonic is None:
+        pytest.skip("Tectonic CLI is not installed")
+
+    exporter, _ = make_latex(numberFormat=NumberFormat.FRENCH)
+    assert exporter.export_to_latex(3.14, "scalarVal")
+    assert exporter.export_to_latex(np.array([1, 2]), "vectorVal")
+    assert exporter.export_to_latex(np.array([[1000, 2.5], [3, 4]]), "matrixVal")
+    (tmp_path / "main.tex").write_text(
+        "\\documentclass{article}\n"
+        "\\usepackage{amsmath}\n"
+        "\\input{out.tex}\n"
+        "\\begin{document}\n"
+        "\\scalarVal\n"
+        "\\[ \\vectorVal \\quad \\matrixVal \\]\n"
+        "\\end{document}\n",
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        [tectonic, "main.tex"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "main.pdf").is_file()
+
+
+def test_exponential_matrix_typst_and_latex(make, make_latex, tmp_path):
+    # Matrix of e^(m * l) for row l in 1..4 and col m in 1..5 (spans e^1 to e^20)
+    rows, cols = 4, 5
+    exp_matrix = np.exp(np.outer(np.arange(1, rows + 1), np.arange(1, cols + 1)))
+
+    typst_exp, typst_path = make(numberFormat=NumberFormat.FRENCH_SCIENTIFIC, delimiter="[")
+    assert typst_exp.export_to_typst(exp_matrix, "expMatrix") is True
+    typst_text = read(typst_path)
+    typst_rows = [line for line in typst_text.splitlines() if line.startswith("\t")]
+    assert len(typst_rows) == rows
+    assert all(row.count('","') == cols - 1 for row in typst_rows)
+    assert '"2,72"' in typst_rows[0]                    # e^(1*1)
+    assert '"162\u00a0754,79"' in typst_rows[2]         # e^(4*3) = e^12
+    assert '"4,85e+08"' in typst_rows[3]                # e^(5*4) = e^20
+
+    latex_exp, latex_path = make_latex(numberFormat=NumberFormat.FRENCH_SCIENTIFIC, delimiter="[")
+    assert latex_exp.export_to_latex(exp_matrix, "expMatrix") is True
+    latex_text = read(latex_path)
+    latex_rows = [line for line in latex_text.splitlines() if line.startswith("\t")]
+    assert len(latex_rows) == rows
+    assert all(row.count("&") == cols - 1 for row in latex_rows)
+    assert r"\begin{bmatrix}" in latex_text
+    assert "2,72" in latex_rows[0]                      # e^(1*1)
+    assert r"162\,754,79" in latex_rows[2]              # e^(4*3) = e^12
+    assert "4,85e+08" in latex_rows[3]                  # e^(5*4) = e^20
+
+    if typst := shutil.which("typst"):
+        (tmp_path / "exp_main.typ").write_text('#import "out.typ": expMatrix\n#expMatrix\n', encoding="utf-8")
+        res = subprocess.run([typst, "compile", "exp_main.typ", "exp_typst.pdf"], cwd=tmp_path, capture_output=True, text=True, timeout=30)
+        assert res.returncode == 0, res.stderr
+        assert (tmp_path / "exp_typst.pdf").is_file()
+
+    if tectonic := shutil.which("tectonic"):
+        (tmp_path / "exp_main.tex").write_text(
+            "\\documentclass{article}\n\\usepackage{amsmath}\n\\input{out.tex}\n\\begin{document}\n\\[ \\expMatrix \\]\n\\end{document}\n",
+            encoding="utf-8",
+        )
+        res = subprocess.run([tectonic, "exp_main.tex"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        assert res.returncode == 0, res.stdout + res.stderr
+        assert (tmp_path / "exp_main.pdf").is_file()
 
