@@ -1,5 +1,3 @@
 *__pycache__
 .venv
-
-
-COMPILED_OUTPUT.pdf
+*.pdf

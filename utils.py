@@ -1,4 +1,5 @@
 import math
+import numbers
 from dataclasses import dataclass
 from enum import Enum
 import numpy as np
@@ -57,3 +58,29 @@ def split_integer_group(integer: str, group_size: int, group_separator: str) -> 
         digits[max(0, i - group_size):i] for i in range(len(digits), 0, -group_size)
     ]
     return sign + group_separator.join(reversed(groups))
+
+
+def is_numerical(np_object) -> bool:
+    if isinstance(np_object, (bool, np.bool_)):
+        return False
+    value = np.asarray(np_object)
+    if isinstance(np_object, numbers.Number):
+        return True
+    return value.ndim == 0 and np.issubdtype(value.dtype, np.number)
+
+
+def render_np_object(np_object, name: str, format_array, format_scalar, target: str) -> str | None:
+    if isinstance(np_object, np.ndarray) and np_object.ndim == 0:
+        np_object = np_object.item()
+    if isinstance(np_object, np.ndarray):
+        if np_object.size == 0:
+            print("Object " + name + " is empty and will therefore be skipped!")
+            return None
+        if len(np_object.shape) <= 2:
+            return format_array(np_object, name)
+        print("Object " + name + " has too high dimensionality and will therefore be skipped!")
+        return None
+    if is_numerical(np_object):
+        return format_scalar(np_object, name)
+    print(f"Unsupported datatype for saving to {target}. Use either nd array with <= 2 dimensions or numerical datatype!")
+    return None
