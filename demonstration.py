@@ -1,3 +1,4 @@
+from utils import NumberFormat
 import numpy as np
 import numpyToTypst as ntt
 import numpyToLatex as ntl
@@ -11,11 +12,11 @@ m1 = np.array([
 # 4x5 exponential matrix: entry (l, m) = e^(m * l), spanning e^1 to e^20
 m2 = np.exp(np.outer(np.arange(1, 5), np.arange(1, 6)))
 
-typst_out = ntt.NumpyToTypst("examples/output.typ", numberFormat=ntt.NumberFormat.ENGLISH_SCIENTIFIC)
+typst_out = ntt.NumpyToTypst("examples/output.typ", numberFormat=NumberFormat.ENGLISH_SCIENTIFIC)
 typst_out.export_to_typst(m1, "matrix1")
 typst_out.export_to_typst(m2, "matrix2")
 
-latex_out = ntl.NumpyToLatex("examples/output.tex", numberFormat=ntl.NumberFormat.ENGLISH_SCIENTIFIC)
+latex_out = ntl.NumpyToLatex("examples/output.tex", numberFormat=NumberFormat.ENGLISH_SCIENTIFIC)
 latex_out.export_to_latex(m1, "matrixA")
 latex_out.export_to_latex(m2, "matrixB")
 
