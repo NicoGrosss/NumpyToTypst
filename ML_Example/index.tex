@@ -1,0 +1,67 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{amsmath}
+\input{output.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+
+\begin{document}
+
+{\LARGE\bfseries Linear Discriminant Analysis}
+
+\vspace{6pt}
+
+Multi-class Fisher LDA on \texttt{ML\_Example/data1.csv} ($2{,}430$ samples, $20$ features, $9$ classes) maximizes $J(W) = \operatorname{tr}\!\big((W^\top S_W W)^{-1}(W^\top S_B W)\big)$ via the generalized eigenproblem $S_B w_k = \lambda_k S_W w_k$. The largest eigenvalue is $\lambda_1 = \lambdaTop$, and the top two discriminant axes capture $\varianceCaptured\%$ of the total discriminant power.
+
+\section{Scatter Matrices (Leading $4 \times 4$ Blocks)}
+
+\[
+  S_{W, 4\times 4} = \SWsub
+\]
+\[
+  S_{B, 4\times 4} = \SBsub
+\]
+
+\section{Discriminant Spectrum \& Projection}
+
+With $C = 9$ classes, $\operatorname{rank}(S_B) \le 8$. The top two eigenvectors form $W = [w_1, w_2]$ ($20 \times 2$), projecting the features to 2D via $Y = XW$.
+
+\vspace{6pt}
+
+\noindent
+\begin{minipage}[t]{0.46\textwidth}
+  \centering
+  \textbf{Projection Matrix $W$ ($20 \times 2$)}
+  {\small
+  \[
+    W = \W
+  \]
+  }
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\textwidth}
+  \centering
+  \textbf{Non-Zero Eigenvalues $\lambda$ ($8 \times 1$)}
+  {\small
+  \[
+    \lambda = \eigenvalues
+  \]
+  }
+  \vspace{4pt}
+  \textbf{Projected Class Centroids ($9 \times 2$)}
+  {\small
+  \[
+    \tilde{M} = \classCentroids
+  \]
+  }
+  \vspace{4pt}
+  \textbf{First 5 Projected Samples ($5 \times 2$)}
+  {\small
+  \[
+    Y_{1..5} = \projectedSample
+  \]
+  }
+\end{minipage}
+
+\end{document}

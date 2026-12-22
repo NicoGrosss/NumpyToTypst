@@ -48,7 +48,7 @@ python demonstration.py
 
 ### 2. Import and compile with Typst
 
-Create a Typst file (for example `examples/demo.typ`) that imports the generated variables from `examples/output.typ`:
+Create a Typst file (for example `examples/index.typ`) that imports the generated variables from `examples/output.typ`:
 
 ```typst
 #import "output.typ": matrix1, matrix2
@@ -65,13 +65,13 @@ Create a Typst file (for example `examples/demo.typ`) that imports the generated
 Compile it to PDF with the Typst CLI:
 
 ```bash
-typst compile examples/demo.typ examples/demo_typst.pdf
+typst compile examples/index.typ examples/report_typst.pdf
 ```
 
 Watch for changes during editing:
 
 ```bash
-typst watch examples/demo.typ examples/demo_typst.pdf
+typst watch examples/index.typ examples/report_typst.pdf
 ```
 
 ### 3. Export to LaTeX
@@ -92,10 +92,10 @@ exporter = ntl.NumpyToLatex(
 exporter.export_to_latex(m1, "matrixA")
 ```
 
-Include `\usepackage{amsmath}` and `\input{output.tex}` in your `.tex` document (see `examples/demo.tex`), then compile with Tectonic:
+Include `\usepackage{amsmath}` and `\input{output.tex}` in your `.tex` document (see `examples/index.tex`), then compile with Tectonic:
 
 ```bash
-tectonic examples/demo.tex
+tectonic examples/index.tex && mv examples/index.pdf examples/report_latex.pdf
 ```
 
 Note that LaTeX command names must contain ASCII letters only (`a-z`, `A-Z`).
