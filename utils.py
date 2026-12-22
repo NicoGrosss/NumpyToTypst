@@ -7,7 +7,7 @@ import numpy as np
 @dataclass
 class FormatOptions:
     group_size: int = 3                 # Size of number packs (3,4, all, etc.)
-    group_separator: str = "\u00a0"          # Separator between number packs (space, comma, etc.)
+    group_separator: str = "\u00a0"     # Separator between number packs (space, comma, etc.)
     decimal_separator: str = "."        # Decimal separator (comma, dot, etc.) 
     float_precision: int = 2            # Number of decimal places for float formatting
     scientific_notation: bool = False   # Whether to use scientific notation for large/small numbers
