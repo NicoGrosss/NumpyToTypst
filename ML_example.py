@@ -127,7 +127,7 @@ if __name__ == "__main__":
         group_size=3,
         group_separator=",",
         decimal_separator=".",
-        float_precision=10,
+        float_precision=2,
         scientific_notation=True,
         low_ceiling=1e-2,
         high_ceiling=1e6,
